@@ -1,0 +1,514 @@
+// ============================================================
+// ZHONG YOU TEXTILE CO. LTD --- PRISMA ORM SCHEMA
+// Full schema for all 12 ERP modules
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------- ENUMS ------------------------------------------------------------------------------------------------------------------------------------------------
+
+enum Role {
+  super_admin
+  admin
+  manager
+  inventory_manager
+  sales_officer
+  purchase_officer
+  accountant
+  customer
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+enum POStatus {
+  DRAFT
+  SENT
+  CONFIRMED
+  PARTIALLY_SHIPPED
+  SHIPPED
+  RECEIVED
+  CANCELLED
+}
+
+enum LCStatus {
+  ACTIVE
+  EXPIRED
+  CLOSED
+  AMENDED
+  CANCELLED
+}
+
+enum SOStatus {
+  DRAFT
+  CONFIRMED
+  PROCESSING
+  READY_TO_DISPATCH
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  BLACKLISTED
+}
+
+enum TxType {
+  RECEIPT
+  ISSUE
+  ADJUSTMENT
+  SAMPLE
+  DAMAGE
+}
+
+// --------- MODULE 0: AUTHENTICATION & USERS ------------------------------------------------------------
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  password     String   // bcrypt hashed
+  role         Role     @default(sales_officer)
+  avatar       String?
+  isActive     Boolean  @default(true)
+  department   String?
+  phone        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  lastLogin    DateTime?
+
+  // Relations
+  activityLogs  ActivityLog[]
+  salesOrders   SalesOrder[]   @relation("CreatedBy")
+  approvedSOs   SalesOrder[]   @relation("ApprovedBy")
+  purchaseOrders PurchaseOrder[] @relation("POCreatedBy")
+  approvedPOs   PurchaseOrder[] @relation("POApprovedBy")
+  stockLedger   StockLedger[]
+  commLogs      CommLog[]
+  customerPayments CustomerPayment[]
+  supplierPayments SupplierPayment[]
+  assignedCustomers Customer[]   @relation("AssignedTo")
+  employeeReports EmployeeReport[]
+
+  @@map("users")
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String   // e.g. "Created PO #PO-2025-001"
+  module    String   // e.g. "Purchase Order"
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@map("activity_logs")
+}
+
+// --------- MODULE 2: SUPPLIER MANAGEMENT ------------------------------------------------------------------
+
+model Supplier {
+  id            String   @id @default(cuid())
+  code          String   @unique // ZY-SUP-001
+  name          String   @unique
+  contactPerson String
+  phone         String
+  email         String
+  country       String
+  address       String?
+  paymentTerms  String?
+  fabricTypes   String[] // Array of fabric type strings
+  website       String?
+  notes         String?
+  status        Status   @default(ACTIVE)
+  isDeleted     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  purchaseOrders PurchaseOrder[]
+  lcRecords      LCRecord[]
+  supplierPayments SupplierPayment[]
+
+  @@map("suppliers")
+}
+
+// --------- MODULE 3: PURCHASE ORDER MANAGEMENT ------------------------------------------------
+
+model PurchaseOrder {
+  id               String    @id @default(cuid())
+  poNumber         String    @unique // PO-2025-0001
+  supplierId       String
+  supplier         Supplier  @relation(fields: [supplierId], references: [id])
+  poDate           DateTime
+  expectedDelivery DateTime
+  portOfLoading    String?
+  portOfDischarge  String?
+  incoterms        String?   // FOB, CIF, CNF
+  currency         String    @default("USD")
+  exchangeRate     Float     @default(1)
+  paymentMethod    String    // LC, TT, DP
+  lcNumber         String?
+  status           POStatus  @default(DRAFT)
+  totalAmount      Float     @default(0)
+  remarks          String?
+  piDocumentUrl    String?   // Uploaded PI file path
+  createdById      String
+  createdBy        User      @relation("POCreatedBy", fields: [createdById], references: [id])
+  approvedById     String?
+  approvedBy       User?     @relation("POApprovedBy", fields: [approvedById], references: [id])
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Relations
+  items    POItem[]
+  lcRecord LCRecord?
+
+  @@map("purchase_orders")
+}
+
+model POItem {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  fabricDesc      String
+  composition     String?       // e.g. 65/35 T/C
+  construction    String?       // e.g. 133x72
+  width           Float?        // inches
+  gsm             Float?
+  color           String?
+  quantity        Float
+  unit            String        @default("yards")
+  unitPrice       Float
+  totalPrice      Float
+
+  @@map("po_items")
+}
+
+// --------- MODULE 4: LC / IMPORT PAYMENT TRACKING ---------------------------------------
+
+model LCRecord {
+  id                 String       @id @default(cuid())
+  lcNumber           String       @unique
+  purchaseOrderId    String?      @unique
+  purchaseOrder      PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  supplierId         String
+  supplier           Supplier     @relation(fields: [supplierId], references: [id])
+  issuingBank        String
+  beneficiaryBank    String?
+  amount             Float
+  currency           String       @default("USD")
+  issueDate          DateTime
+  expiryDate         DateTime
+  latestShipmentDate DateTime?
+  tolerancePercent   Float        @default(5)
+  terms              String       // SIGHT or USANCE
+  usanceDays         Int?
+  documentsRequired  String[]
+  documentUrl        String?
+  status             LCStatus     @default(ACTIVE)
+  notes              String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  // Relations
+  amendments LCAmendment[]
+  payments   SupplierPayment[]
+
+  @@map("lc_records")
+}
+
+model LCAmendment {
+  id          String   @id @default(cuid())
+  lcId        String
+  lc          LCRecord @relation(fields: [lcId], references: [id], onDelete: Cascade)
+  amendDate   DateTime
+  description String
+  newExpiry   DateTime?
+  newAmount   Float?
+  createdAt   DateTime @default(now())
+
+  @@map("lc_amendments")
+}
+
+// --------- MODULE 5: INVENTORY MANAGEMENT ---------------------------------------------------------------
+
+model FabricSKU {
+  id                String   @id @default(cuid())
+  skuCode           String   @unique // ZY-FAB-001
+  name              String
+  category          String   // T/C, CVC, Cotton, Linen, Denim etc.
+  composition       String?  // 65/35, 100%
+  construction      String?  // e.g. 133x72
+  width             Float?   // inches
+  gsm               Float?
+  color             String?
+  unit              String   @default("yards")
+  minStockLevel     Float    @default(0)
+  costPrice         Float?   // USD per yard
+  sellingPrice      Float?   // BDT per yard
+  currentStock      Float    @default(0)
+  warehouseLocation String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  stockLedger StockLedger[]
+  soItems     SOItem[]
+
+  @@map("fabric_skus")
+}
+
+model StockLedger {
+  id          String    @id @default(cuid())
+  fabricSkuId String
+  fabricSku   FabricSKU @relation(fields: [fabricSkuId], references: [id])
+  txType      TxType
+  reference   String?   // PO number or SO number
+  qtyIn       Float     @default(0)
+  qtyOut      Float     @default(0)
+  balance     Float
+  notes       String?
+  createdById String
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@map("stock_ledger")
+}
+
+// --------- MODULE 6: CUSTOMER MANAGEMENT ------------------------------------------------------------------
+
+model Customer {
+  id             String         @id @default(cuid())
+  code           String         @unique // ZY-CUST-001
+  companyName    String         @unique
+  type           String         // Garment Factory, Trading, Buying House, Export
+  contactPerson  String
+  designation    String?
+  phone          String
+  whatsapp       String?
+  email          String
+  address        String?
+  billingAddress String?
+  binNumber      String?        // Bangladesh BIN/VAT
+  tinNumber      String?
+  creditLimit    Float          @default(0)
+  paymentTerms   String         @default("Net 30")
+  assignedToId   String?
+  assignedTo     User?          @relation("AssignedTo", fields: [assignedToId], references: [id])
+  status         CustomerStatus @default(ACTIVE)
+  notes          String?
+  isDeleted      Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  // Relations
+  salesOrders SalesOrder[]
+  commLogs    CommLog[]
+  customerPayments CustomerPayment[]
+
+  @@map("customers")
+}
+
+model CommLog {
+  id           String    @id @default(cuid())
+  customerId   String
+  customer     Customer  @relation(fields: [customerId], references: [id])
+  type         String    // Call, Meeting, Email, WhatsApp
+  note         String
+  followUpDate DateTime?
+  createdById  String
+  createdBy    User      @relation(fields: [createdById], references: [id])
+  createdAt    DateTime  @default(now())
+
+  @@map("comm_logs")
+}
+
+// --------- MODULE 7: SALES ORDER MANAGEMENT ---------------------------------------------------------
+
+model SalesOrder {
+  id                  String    @id @default(cuid())
+  soNumber            String    @unique // SO-2025-0001
+  customerId          String
+  customer            Customer  @relation(fields: [customerId], references: [id])
+  soDate              DateTime
+  expectedDelivery    DateTime
+  deliveryAddress     String?
+  paymentTerms        String
+  status              SOStatus  @default(DRAFT)
+  totalAmount         Float     @default(0)
+  discountAmount      Float     @default(0)
+  vatAmount           Float     @default(0)
+  netAmount           Float     @default(0)
+  specialInstructions String?
+  internalNotes       String?
+  createdById         String
+  createdBy           User      @relation("CreatedBy", fields: [createdById], references: [id])
+  approvedById        String?
+  approvedBy          User?     @relation("ApprovedBy", fields: [approvedById], references: [id])
+  deliveredAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  items    SOItem[]
+  invoices Invoice[]
+  payments CustomerPayment[]
+
+  @@map("sales_orders")
+}
+
+model SOItem {
+  id           String     @id @default(cuid())
+  salesOrderId String
+  salesOrder   SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  fabricSkuId  String
+  fabricSku    FabricSKU  @relation(fields: [fabricSkuId], references: [id])
+  quantity     Float
+  unitPrice    Float
+  discount     Float      @default(0)
+  totalPrice   Float
+
+  @@map("so_items")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique // ZY-INV-2025-0001
+  salesOrderId  String
+  salesOrder    SalesOrder    @relation(fields: [salesOrderId], references: [id])
+  invoiceDate   DateTime
+  dueDate       DateTime
+  totalAmount   Float
+  paidAmount    Float         @default(0)
+  status        InvoiceStatus @default(UNPAID)
+  pdfUrl        String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  payments CustomerPayment[]
+
+  @@map("invoices")
+}
+
+// --------- MODULE 8: CUSTOMER PAYMENT TRACKING ------------------------------------------------
+
+model CustomerPayment {
+  id           String     @id @default(cuid())
+  customerId   String
+  customer     Customer   @relation(fields: [customerId], references: [id])
+  invoiceId    String?
+  invoice      Invoice?   @relation(fields: [invoiceId], references: [id])
+  salesOrderId String?
+  salesOrder   SalesOrder? @relation(fields: [salesOrderId], references: [id])
+  paymentDate  DateTime
+  amount       Float
+  method       String     // Cash, Cheque, BEFTN, NPSB, Bank Transfer
+  reference    String?
+  bankAccount  String?
+  notes        String?
+  createdById  String
+  createdBy    User       @relation(fields: [createdById], references: [id])
+  createdAt    DateTime   @default(now())
+
+  @@map("customer_payments")
+}
+
+// --------- MODULE 9: SUPPLIER PAYMENT TRACKING ------------------------------------------------
+
+model SupplierPayment {
+  id              String    @id @default(cuid())
+  supplierId      String
+  supplier        Supplier  @relation(fields: [supplierId], references: [id])
+  lcId            String?
+  lc              LCRecord? @relation(fields: [lcId], references: [id])
+  paymentType     String    // LC Payment, TT Advance, TT Balance
+  amountUsd       Float
+  amountBdt       Float?
+  paymentDate     DateTime
+  beneficiaryBank String?
+  swiftCode       String?
+  bankReference   String?
+  proofDocUrl     String?
+  notes           String?
+  createdById     String
+  createdBy       User      @relation(fields: [createdById], references: [id])
+  createdAt       DateTime  @default(now())
+
+  @@map("supplier_payments")
+}
+
+// --------- MODULE 11: SETTINGS ---------------------------------------------------------------------------------------------------
+
+model CompanyProfile {
+  id           String   @id @default(cuid())
+  name         String
+  logo         String?
+  address      String?
+  swift        String?
+  bankDetails  String?
+  email        String?
+  phone        String?
+  website      String?
+  vatNumber    String?
+  updatedAt    DateTime @updatedAt
+
+  @@map("company_profiles")
+}
+
+model ExchangeRate {
+  id        String   @id @default(cuid())
+  fromCcy   String   // USD
+  toCcy     String   // BDT
+  rate      Float
+  setBy     String?
+  createdAt DateTime @default(now())
+
+  @@map("exchange_rates")
+}
+
+model NumberSeries {
+  id         String @id @default(cuid())
+  module     String @unique // PO, SO, INV, CUST, SUP, FAB
+  prefix     String
+  lastNumber Int    @default(0)
+  year       Int
+
+  @@map("number_series")
+}
+
+model EmployeeReport {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  reportMonth     String   // YYYY-MM
+  totalSales      Float    @default(0)
+  totalExpenses   Float    @default(0)
+  netProfit       Float    @default(0)
+  status          String   @default("Submitted") // Submitted, Under Review, Approved, Rejected
+  adminNotes      String?
+  submittedAt     DateTime @default(now())
+
+  @@map("employee_reports")
+}
+

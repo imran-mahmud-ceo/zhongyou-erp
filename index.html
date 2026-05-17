@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zhong You Textile - Enterprise ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bdgreen: '#006A4E',
+                        bdgreendark: '#004d38',
+                        bdred: '#F42A41',
+                        bdreddark: '#c11b2d',
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #F1F5F9; }
+        .glass-card { background: #FFFFFF; border: 1px solid #E2E8F0; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05); border-radius: 1.5rem; }
+        .gradient-text { background: linear-gradient(135deg, #006A4E 0%, #004d38 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-active { background-color: #006A4E !important; color: white !important; box-shadow: 0 4px 14px 0 rgba(0, 106, 78, 0.39); }
+        .page-transition { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        /* Modal Style */
+        #stockModal { backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body class="text-slate-800 antialiased h-screen overflow-hidden">
+
+    <div id="loginScreen" class="flex h-screen w-full bg-white z-50 absolute inset-0">
+        <div class="hidden lg:flex w-1/2 bg-bdgreendark relative items-center justify-center overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1620799140188-3b2a02fd9a77?q=80&w=2000&auto=format&fit=crop" class="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-overlay" alt="Textile">
+            <div class="relative z-10 p-12 text-center">
+                <div class="inline-block p-4 bg-white/10 backdrop-blur-md rounded-2xl mb-6 border border-white/20 shadow-2xl">
+                    <i class="fas fa-layer-group text-5xl text-bdred"></i>
+                </div>
+                <h1 class="text-5xl font-extrabold text-white mb-4 tracking-tight drop-shadow-lg">Zhong You Textile</h1>
+                <p class="text-green-300 font-semibold text-lg tracking-wide uppercase">Intelligent Automation ERP</p>
+            </div>
+        </div>
+
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-8 bg-slate-50">
+            <div class="w-full max-w-md glass-card p-10 border-t-4 border-t-bdgreen">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">System Login</h2>
+                    <p class="text-slate-500 text-sm">Access your secure workspace</p>
+                </div>
+
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Role:</label>
+                        <select id="userRole" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-bdgreen outline-none transition-all text-slate-600 bg-slate-50">
+                            <optgroup label="Internal Staff">
+                                <option value="admin">System Administrator</option>
+                                <option value="sales">Sales Staff</option>
+                                <option value="inventory">Inventory Staff</option>
+                                <option value="accounts">Accounts Staff</option>
+                            </optgroup>
+                            <optgroup label="External Partners">
+                                <option value="customer">Customer (Garment Factory)</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">User ID</label>
+                        <input type="text" id="loginId" placeholder="Enter ID" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-bdgreen outline-none transition-all bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">Password</label>
+                        <input type="password" id="loginPass" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-bdgreen outline-none transition-all bg-slate-50">
+                    </div>
+                    
+                    <button type="button" onclick="executeLogin()" class="w-full py-4 px-4 bg-bdgreen hover:bg-bdgreendark text-white rounded-xl font-bold shadow-lg transition-all mt-6 flex items-center justify-center gap-2">
+                        Secure Login <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden h-screen bg-[#F1F5F9]">
+        
+        <aside class="w-72 bg-white border-r border-slate-200 flex flex-col z-20">
+            <div class="h-20 flex items-center px-8 border-b border-slate-100">
+                <h1 class="text-xl font-extrabold tracking-tight gradient-text"><i class="fas fa-layer-group mr-2 text-bdgreen"></i>ZHONG YOU</h1>
+            </div>
+            
+            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto" id="navLinks">
+                <div id="nav-admin" class="nav-group hidden">
+                    <p class="px-4 text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 mt-2">Management</p>
+                    <button onclick="showPage('admin-dashboard', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold nav-active"><i class="fas fa-chart-pie w-7"></i> Dashboard</button>
+                    <button onclick="showPage('inventory', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold"><i class="fas fa-boxes-stacked w-7"></i> Inventory</button>
+                    <button onclick="showPage('suppliers', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold"><i class="fas fa-truck-ramp-box w-7"></i> Suppliers/LC</button>
+                    <button onclick="showPage('customers', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold"><i class="fas fa-users w-7"></i> Customers</button>
+                    <button onclick="showPage('sales', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold"><i class="fas fa-file-invoice-dollar w-7"></i> Sales Orders</button>
+                </div>
+
+                <div id="nav-customer" class="nav-group hidden">
+                    <p class="px-4 text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 mt-2">Portal</p>
+                    <button onclick="showPage('customer-portal', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold"><i class="fas fa-shopping-cart w-7"></i> My Orders</button>
+                    <button onclick="showPage('customer-payments', this)" class="nav-btn w-full flex items-center px-4 py-3.5 text-slate-600 hover:bg-green-50 hover:text-bdgreen rounded-xl transition-all font-semibold"><i class="fas fa-wallet w-7"></i> Ledger/Payment</button>
+                </div>
+            </nav>
+            
+            <div class="p-5 border-t border-slate-100 bg-white flex items-center space-x-3">
+                <div id="userAvatar" class="h-10 w-10 rounded-full bg-bdgreen text-white flex items-center justify-center font-bold uppercase shadow-md">U</div>
+                <div class="flex-1 overflow-hidden">
+                    <p id="displayUsername" class="text-sm font-bold text-slate-800 truncate">Username</p>
+                    <p id="displayRoleBadge" class="text-xs text-bdgreen font-bold uppercase">Online</p>
+                </div>
+                <button onclick="location.reload()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-bdred hover:text-white transition-colors"><i class="fas fa-power-off text-sm"></i></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-bdgreen/5 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-96 h-96 bg-bdred/5 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+
+            <header class="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-10 shrink-0 z-10">
+                <h2 id="headerTitle" class="font-bold text-slate-700 text-lg uppercase tracking-tight">System Workspace</h2>
+                <div id="headerRoleBadge" class="px-4 py-2 bg-green-50 text-bdgreen rounded-lg text-xs font-bold uppercase tracking-wider border border-green-100 shadow-sm">Access Level</div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-10 z-10">
+                
+                <div id="page-admin-dashboard" class="app-page page-transition hidden">
+                    <div class="mb-8 border-l-4 border-bdgreen pl-4">
+                        <h2 class="text-3xl font-extrabold text-slate-900">Admin Control Center</h2>
+                        <p class="text-slate-500 mt-1">Manage users and oversee global operations.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="glass-card p-8 hover:shadow-xl transition-shadow">
+                            <h3 class="text-xl font-bold mb-6 flex items-center text-slate-800"><i class="fas fa-user-plus mr-3 text-bdgreen text-2xl"></i>Register New Account</h3>
+                            <div class="space-y-4">
+                                <input type="text" id="regUsername" placeholder="Username / ID" class="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-bdgreen transition-all">
+                                <input type="password" id="regPassword" placeholder="Initial Password" class="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-bdgreen transition-all">
+                                <select id="regRole" class="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 outline-none focus:ring-2 focus:ring-bdgreen transition-all text-slate-700">
+                                    <option value="admin">System Administrator</option>
+                                    <option value="inventory">Inventory Staff</option>
+                                    <option value="customer">Customer (Garment Factory)</option>
+                                </select>
+                                <button onclick="handleStaffRegistration()" class="w-full bg-bdgreendark text-white font-bold py-4 rounded-xl hover:bg-bdgreen transition-all shadow-md mt-2">Create User Account</button>
+                            </div>
+                        </div>
+                        <div class="glass-card p-8 bg-gradient-to-br from-bdgreendark to-bdgreen text-white flex flex-col justify-center relative overflow-hidden shadow-xl">
+                            <div class="absolute -right-10 -top-10 text-9xl text-white opacity-5"><i class="fas fa-database"></i></div>
+                            <h4 class="text-xl font-bold mb-4 relative z-10 flex items-center"><span class="w-3 h-3 bg-green-400 rounded-full mr-3 animate-pulse"></span> Database Status: Active</h4>
+                            <p class="text-green-100 leading-relaxed mb-6 relative z-10">You are securely connected to the primary data cluster 'zhong_you_erp'. Entries are synced and encrypted in real-time.</p>
+                            <div class="flex gap-4 relative z-10">
+                                <div class="bg-white/10 p-5 rounded-2xl flex-1 text-center border border-white/20 backdrop-blur-sm">
+                                    <p class="text-green-200 text-xs font-bold uppercase tracking-wider mb-1">System Uptime</p>
+                                    <p class="text-3xl font-black tracking-tight">99.9%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-inventory" class="app-page hidden page-transition">
+                    <div class="flex justify-between items-center mb-8 border-l-4 border-bdgreen pl-4">
+                        <div>
+                            <h2 class="text-3xl font-extrabold text-slate-900">Warehouse Stock</h2>
+                            <p class="text-slate-500 mt-1">Fabric inventory with GSM and Width tracking.</p>
+                        </div>
+                        <button onclick="openStockModal()" class="bg-bdred hover:bg-bdreddark text-white px-6 py-3 rounded-xl font-bold shadow-lg transition-all flex items-center gap-2"><i class="fas fa-plus"></i> Add Stock</button>
+                    </div>
+                    <div class="glass-card overflow-hidden shadow-md">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Fabric Type</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Color</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Available Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="3" class="p-10 text-center text-slate-400 font-medium">Loading inventory data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="page-suppliers" class="app-page hidden page-transition">
+                    <div class="mb-8 border-l-4 border-bdgreen pl-4">
+                        <h2 class="text-3xl font-extrabold text-slate-900">Suppliers & LC Status</h2>
+                        <p class="text-slate-500 mt-1">Manage suppliers and track Letter of Credits.</p>
+                    </div>
+                    <div class="glass-card overflow-hidden shadow-md">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Supplier</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">LC Number</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Expiry</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="suppliersTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="4" class="p-10 text-center text-slate-400 font-medium">Loading suppliers data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="page-customers" class="app-page hidden page-transition">
+                    <div class="mb-8 border-l-4 border-bdgreen pl-4">
+                        <h2 class="text-3xl font-extrabold text-slate-900">Registered Customers</h2>
+                        <p class="text-slate-500 mt-1">View list of garment factories and clients.</p>
+                    </div>
+                    <div class="glass-card overflow-hidden shadow-md">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Company Name</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Contact Person</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Phone</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customersTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="3" class="p-10 text-center text-slate-400 font-medium">Loading customers data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="page-sales" class="app-page hidden page-transition">
+                    <div class="mb-8 border-l-4 border-bdgreen pl-4">
+                        <h2 class="text-3xl font-extrabold text-slate-900">Sales Orders</h2>
+                        <p class="text-slate-500 mt-1">Monitor recent sales and fulfillment status.</p>
+                    </div>
+                    <div class="glass-card overflow-hidden shadow-md">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Order ID</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider">Customer</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Amount</th>
+                                    <th class="p-5 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="salesTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="4" class="p-10 text-center text-slate-400 font-medium">Loading sales data...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="page-customer-portal" class="app-page hidden page-transition">
+                    <div class="mb-8 border-l-4 border-bdgreen pl-4">
+                        <h2 class="text-3xl font-extrabold text-slate-900">Client Order Portal</h2>
+                        <p class="text-slate-500 mt-1">Submit orders and track your fabric requests.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="glass-card p-8 shadow-md border-t-4 border-t-bdgreen">
+                            <h3 class="text-xl font-bold mb-6 text-bdgreendark flex items-center"><i class="fas fa-cart-plus mr-3"></i> New Order Request</h3>
+                            <div class="space-y-5">
+                                <input type="text" id="custFabric" placeholder="Fabric Needed (e.g. Cotton 100%)" class="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-bdgreen outline-none transition-all">
+                                <input type="number" id="custQty" placeholder="Quantity (kg)" class="w-full p-4 rounded-xl border border-slate-200 bg-slate-50 focus:ring-2 focus:ring-bdgreen outline-none transition-all">
+                                <button onclick="submitCustomerOrder()" class="w-full bg-bdgreen hover:bg-bdgreendark text-white font-bold py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">Submit Request <i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+                        <div class="glass-card p-8 bg-green-50 border border-green-100 shadow-md relative overflow-hidden">
+                            <div class="absolute -right-6 -bottom-6 text-8xl text-green-200 opacity-50"><i class="fas fa-wallet"></i></div>
+                            <h4 class="text-lg font-bold mb-2 text-slate-700 relative z-10">Account Balance</h4>
+                            <p class="text-5xl font-black text-bdgreendark tracking-tight relative z-10">৳ 0.00</p>
+                            <hr class="my-6 border-green-200 relative z-10">
+                            <p class="text-sm text-slate-600 font-medium flex items-center relative z-10"><i class="fas fa-check-circle text-bdgreen mr-2"></i> No outstanding payments found in this cycle.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-customer-payments" class="app-page hidden page-transition">
+                    <div class="mb-8 border-l-4 border-bdgreen pl-4">
+                        <h2 class="text-3xl font-extrabold text-slate-900">Ledger & Payments</h2>
+                        <p class="text-slate-500 mt-1">Review your financial transactions.</p>
+                    </div>
+                    <div class="glass-card p-16 text-center shadow-sm">
+                        <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
+                            <i class="fas fa-file-invoice-dollar text-5xl text-bdgreen"></i>
+                        </div>
+                        <h3 class="text-3xl font-extrabold text-slate-900 mb-2">No Pending Dues</h3>
+                        <p class="text-slate-500 text-lg">Your account is fully settled. Thank you for your business!</p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="stockModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-[100] p-6 backdrop-blur-sm">
+        <div class="w-full max-w-lg glass-card p-10 animate-page-transition shadow-2xl border-t-4 border-t-bdred">
+            <h3 class="text-2xl font-bold mb-6 text-slate-900 flex items-center"><i class="fas fa-boxes text-bdred mr-3"></i> Add Warehouse Stock</h3>
+            <div class="grid grid-cols-2 gap-5 mb-8">
+                <div class="col-span-2">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fabric Type</label>
+                    <input type="text" id="stFabric" class="w-full p-4 border border-slate-200 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-bdgreen transition-all">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Color</label>
+                    <input type="text" id="stColor" class="w-full p-4 border border-slate-200 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-bdgreen transition-all">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Quantity (kg)</label>
+                    <input type="number" id="stQty" class="w-full p-4 border border-slate-200 bg-slate-50 rounded-xl outline-none focus:ring-2 focus:ring-bdgreen transition-all">
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="saveNewStock()" class="flex-1 bg-bdgreen hover:bg-bdgreendark text-white py-4 rounded-xl font-bold shadow-lg transition-all">Save Stock</button>
+                <button onclick="closeStockModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-4 rounded-xl font-bold transition-all">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let currentRole = '';
+    let currentUserId = '';
+
+    // --- LOGIN LOGIC ---
+    async function executeLogin() {
+        const role = document.getElementById('userRole').value;
+        const userId = document.getElementById('loginId').value;
+        const password = document.getElementById('loginPass').value;
+
+        if (!userId || !password) return alert("Enter credentials!");
+
+        try {
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ userId, password, role })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                currentRole = data.user.role;
+                currentUserId = data.user.username;
+                
+                // Hide Login, Show App
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                document.getElementById('mainApp').classList.add('flex');
+
+                // Set UI Details
+                document.getElementById('displayUsername').innerText = currentUserId;
+                document.getElementById('displayRoleBadge').innerText = currentRole;
+                document.getElementById('headerRoleBadge').innerText = currentRole;
+                document.getElementById('userAvatar').innerText = currentUserId.charAt(0);
+
+                // Show correct navigation
+                document.querySelectorAll('.nav-group').forEach(el => el.classList.add('hidden'));
+                if(currentRole === 'customer') {
+                    document.getElementById('nav-customer').classList.remove('hidden');
+                    showPage('customer-portal');
+                } else {
+                    document.getElementById('nav-admin').classList.remove('hidden');
+                    showPage('admin-dashboard');
+                }
+            } else { alert("Login failed!"); }
+        } catch (e) { alert("Server connection error. Is the server running?"); }
+    }
+
+    // --- NAVIGATION ---
+    function showPage(pageId, btn) {
+        document.querySelectorAll('.app-page').forEach(p => p.classList.add('hidden'));
+        document.getElementById('page-' + pageId).classList.remove('hidden');
+        document.getElementById('headerTitle').innerText = pageId.replace('-', ' ').toUpperCase();
+        
+        if(btn) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('nav-active'));
+            btn.classList.add('nav-active');
+        }
+
+        if(pageId === 'inventory') fetchInventory();
+        if(pageId === 'suppliers') fetchSuppliers();
+        if(pageId === 'customers') fetchCustomers();
+        if(pageId === 'sales') fetchSales();
+    }
+
+    // --- FETCH DATA FUNCTIONS ---
+    async function fetchInventory() {
+        try {
+            const res = await fetch('/api/inventory/all');
+            const data = await res.json();
+            const tbody = document.getElementById('inventoryTableBody');
+            tbody.innerHTML = data.length ? data.map(i => `
+                <tr class="hover:bg-green-50/50 transition-colors">
+                    <td class="p-5 font-bold text-slate-700">${i.fabric_type}</td>
+                    <td class="p-5 text-slate-600">${i.color}</td>
+                    <td class="p-5 text-right font-black text-bdgreen text-lg">${i.quantity} <span class="text-sm text-slate-400 font-medium">kg</span></td>
+                </tr>
+            `).join('') : '<tr><td colspan="3" class="p-10 text-center text-slate-400 font-medium">No stock available</td></tr>';
+        } catch (e) { console.error("Error fetching inventory", e); }
+    }
+
+    async function fetchSuppliers() {
+        try {
+            const res = await fetch('/api/purchase/all');
+            if(!res.ok) throw new Error('API Error');
+            const data = await res.json();
+            const tbody = document.getElementById('suppliersTableBody');
+            tbody.innerHTML = data.length ? data.map(i => `
+                <tr class="hover:bg-green-50/50 transition-colors">
+                    <td class="p-5 font-bold text-slate-700">${i.supplier_name}</td>
+                    <td class="p-5 text-bdgreen font-semibold">${i.lc_number || 'N/A'}</td>
+                    <td class="p-5 text-slate-600">${i.lc_expiry ? new Date(i.lc_expiry).toLocaleDateString() : 'N/A'}</td>
+                    <td class="p-5"><span class="px-3 py-1 bg-green-100 text-bdgreen rounded-md text-xs font-bold tracking-wide uppercase">${i.status || 'Active'}</span></td>
+                </tr>
+            `).join('') : '<tr><td colspan="4" class="p-10 text-center text-slate-400 font-medium">No suppliers or LCs found</td></tr>';
+        } catch (e) { console.error("Error fetching suppliers", e); }
+    }
+
+    async function fetchCustomers() {
+        try {
+            const res = await fetch('/api/contacts/customers');
+            if(!res.ok) throw new Error('API Error');
+            const data = await res.json();
+            const tbody = document.getElementById('customersTableBody');
+            tbody.innerHTML = data.length ? data.map(i => `
+                <tr class="hover:bg-green-50/50 transition-colors">
+                    <td class="p-5 font-bold text-slate-700">${i.company_name}</td>
+                    <td class="p-5 text-slate-600">${i.contact_person || 'N/A'}</td>
+                    <td class="p-5 text-slate-600 font-medium">${i.phone || 'N/A'}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="3" class="p-10 text-center text-slate-400 font-medium">No customers registered</td></tr>';
+        } catch (e) { console.error("Error fetching customers", e); }
+    }
+
+    async function fetchSales() {
+        try {
+            const res = await fetch('/api/sales/all');
+            if(!res.ok) throw new Error('API Error');
+            const data = await res.json();
+            const tbody = document.getElementById('salesTableBody');
+            tbody.innerHTML = data.length ? data.map(i => `
+                <tr class="hover:bg-green-50/50 transition-colors">
+                    <td class="p-5 font-bold text-slate-700">ORD-${i.id}</td>
+                    <td class="p-5 font-medium text-slate-600">${i.company_name}</td>
+                    <td class="p-5 font-black text-bdgreen text-right text-lg">৳ ${i.total_amount}</td>
+                    <td class="p-5 text-center"><span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-md text-xs font-bold tracking-wide uppercase">${i.status || 'Pending'}</span></td>
+                </tr>
+            `).join('') : '<tr><td colspan="4" class="p-10 text-center text-slate-400 font-medium">No sales orders found</td></tr>';
+        } catch (e) { console.error("Error fetching sales", e); }
+    }
+
+    // --- MODAL LOGIC ---
+    function openStockModal() { document.getElementById('stockModal').classList.remove('hidden'); document.getElementById('stockModal').classList.add('flex'); }
+    function closeStockModal() { document.getElementById('stockModal').classList.add('hidden'); document.getElementById('stockModal').classList.remove('flex'); }
+
+    async function saveNewStock() {
+        const payload = {
+            fabric_type: document.getElementById('stFabric').value,
+            color: document.getElementById('stColor').value,
+            quantity: document.getElementById('stQty').value,
+            gsm: 0, width: "N/A"
+        };
+        try {
+            const res = await fetch('/api/inventory/add', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            if((await res.json()).success) {
+                alert("Stock successfully added!");
+                closeStockModal();
+                fetchInventory();
+                
+                // Clear inputs
+                document.getElementById('stFabric').value = '';
+                document.getElementById('stColor').value = '';
+                document.getElementById('stQty').value = '';
+            }
+        } catch(e) { alert("Error saving stock."); }
+    }
+
+    // --- CUSTOMER PORTAL ---
+    async function submitCustomerOrder() {
+        const fabric = document.getElementById('custFabric').value;
+        const qty = document.getElementById('custQty').value;
+        if(!fabric || !qty) return alert("Please fill all fields.");
+        try {
+            const res = await fetch('/api/customer/order', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ customer: currentUserId, fabric, qty })
+            });
+            if((await res.json()).success) {
+                alert("Order request sent successfully!");
+                document.getElementById('custFabric').value = '';
+                document.getElementById('custQty').value = '';
+            }
+        } catch (e) { alert("Error submitting request."); }
+    }
+
+    // --- REGISTRATION ---
+    async function handleStaffRegistration() {
+        const newUsername = document.getElementById('regUsername').value;
+        const newPassword = document.getElementById('regPassword').value;
+        const newRole = document.getElementById('regRole').value;
+        if(!newUsername || !newPassword) return alert("Please fill all fields.");
+        try {
+            const res = await fetch('/api/admin/create-user', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ newUsername, newPassword, newRole })
+            });
+            const data = await res.json();
+            if(data.success) {
+                alert("User successfully registered!");
+                document.getElementById('regUsername').value = '';
+                document.getElementById('regPassword').value = '';
+            } else {
+                alert("Error: " + data.message);
+            }
+        } catch (e) { alert("Registration error."); }
+    }
+</script>
+</body>
+</html>
