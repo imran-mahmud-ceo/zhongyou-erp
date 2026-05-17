@@ -1,5 +1,7 @@
 # Zhong You Textile ERP
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Repo size](https://img.shields.io/github/repo-size/imran-mahmud-ceo/zhongyou-erp)](https://github.com/imran-mahmud-ceo/zhongyou-erp) [![Topics](https://img.shields.io/badge/topics-nodejs%20%7C%20erp%20%7C%20textile%20%7C%20automation-blue)](#topics)
+
 Zhong You Textile ERP — a full-stack Node.js ERP and automation system for textile manufacturing and inventory management.
 
 Keywords: Node.js, ERP, automation system, textile automation system, inventory management, accounting, purchase orders, sales, payments, Prisma, Express, React, Vite
@@ -54,6 +56,21 @@ This repository is licensed under the MIT License — see `LICENSE`.
 ## Adding GitHub topics
 
 To improve searchability on GitHub, add repository topics such as: `nodejs`, `erp`, `textile`, `automation`, `prisma`, `react`, `vite` in the GitHub repo settings or via the API.
+
+**Topics**
+
+- nodejs
+- erp
+- textile
+- automation
+- textile-automation
+- inventory-management
+- accounting
+- prisma
+- react
+- vite
+
+You can add topics on the GitHub repository page (click the gear icon or the "Manage topics" link) or via the API. Adding these topics helps users and search engines discover the project by keyword.
 
 ## Contact
 
